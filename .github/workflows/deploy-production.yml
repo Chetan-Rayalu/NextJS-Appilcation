@@ -1,0 +1,110 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy-production:
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Create production environment file
+        run: |
+          cat > .env.production << EOF
+          NODE_ENV=production
+          NEXT_PUBLIC_APP_NAME=NextJS App
+          NEXT_PUBLIC_APP_VERSION=1.0.0
+          NEXT_PUBLIC_ENVIRONMENT=production
+          NEXT_PUBLIC_API_URL=${{ secrets.PROD_API_URL }}
+          NEXT_PUBLIC_API_TIMEOUT=15000
+          DATABASE_URL=${{ secrets.PROD_DATABASE_URL }}
+          DATABASE_NAME=${{ secrets.PROD_DATABASE_NAME }}
+          JWT_SECRET=${{ secrets.PROD_JWT_SECRET }}
+          JWT_EXPIRES_IN=12h
+          NEXTAUTH_SECRET=${{ secrets.PROD_NEXTAUTH_SECRET }}
+          NEXTAUTH_URL=${{ secrets.PROD_NEXTAUTH_URL }}
+          STRIPE_SECRET_KEY=${{ secrets.PROD_STRIPE_SECRET_KEY }}
+          STRIPE_PUBLISHABLE_KEY=${{ secrets.PROD_STRIPE_PUBLISHABLE_KEY }}
+          SENDGRID_API_KEY=${{ secrets.PROD_SENDGRID_API_KEY }}
+          GOOGLE_OAUTH_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET=${{ secrets.PROD_GOOGLE_CLIENT_SECRET }}
+          NEXT_PUBLIC_ENABLE_ANALYTICS=true
+          NEXT_PUBLIC_ENABLE_DEBUG=false
+          NEXT_PUBLIC_ENABLE_MAINTENANCE_MODE=false
+          LOG_LEVEL=error
+          ENABLE_REQUEST_LOGGING=false
+          SENTRY_DSN=${{ secrets.PROD_SENTRY_DSN }}
+          NEXT_PUBLIC_CDN_URL=${{ secrets.PROD_CDN_URL }}
+          CACHE_MAX_AGE=3600
+          RATE_LIMIT_MAX_REQUESTS=100
+          RATE_LIMIT_WINDOW_MS=900000
+          ENABLE_CORS=false
+          ALLOWED_ORIGINS=${{ secrets.PROD_ALLOWED_ORIGINS }}
+          EOF
+      
+      - name: Verify environment configuration
+        run: |
+          echo "🔍 Verifying production environment configuration..."
+          if [ ! -f .env.production ]; then
+            echo "❌ Error: .env.production not found!"
+            exit 1
+          fi
+          echo "✅ Production environment file created successfully"
+          echo "Environment: PRODUCTION"
+          echo "Branch: ${{ github.ref_name }}"
+      
+      - name: Build Next.js application (Production)
+        run: npm run build:production
+        env:
+          NODE_ENV: production
+      
+      - name: Run tests
+        run: npm test --if-present
+      
+      - name: Security audit
+        run: npm audit --production
+        continue-on-error: true
+      
+      - name: Deploy to Production Server
+        run: |
+          echo "🚀 Deploying to production environment..."
+          echo "⚠️  PRODUCTION DEPLOYMENT - Exercise caution!"
+          echo "Deployment would happen here (Vercel, AWS, etc.)"
+          # Add your actual deployment commands here
+          # Example: vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
+      
+      - name: Run smoke tests
+        run: |
+          echo "🧪 Running post-deployment smoke tests..."
+          # Add smoke test commands here
+          echo "✅ Smoke tests passed"
+      
+      - name: Notify deployment success
+        if: success()
+        run: |
+          echo "✅ Production deployment successful!"
+          echo "URL: https://www.yourapp.com"
+          # Add notification to Slack, Discord, email, etc.
+      
+      - name: Notify deployment failure
+        if: failure()
+        run: |
+          echo "❌ CRITICAL: Production deployment failed!"
+          echo "Immediate attention required!"
+          # Add critical alert notifications

@@ -5,8 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:staging": "dotenv -e .env.staging next build",
+    "build:production": "dotenv -e .env.production next build",
     "start": "next start",
-    "lint": "eslint"
+    "start:staging": "dotenv -e .env.staging next start",
+    "start:production": "dotenv -e .env.production next start",
+    "lint": "eslint",
+    "env:verify": "node scripts/verify-env.js"
   },
   "dependencies": {
     "next": "16.0.8",
